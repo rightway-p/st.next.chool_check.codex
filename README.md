@@ -20,17 +20,37 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
-## Learn More
+## Supabase setup
 
-To learn more about Next.js, take a look at the following resources:
+1. Duplicate `.env.example` to `.env.local` and provide `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` values.
+2. Install the Supabase CLI and run migrations:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+supabase db reset --use-migrations
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The SQL schema lives under `supabase/migrations` and mirrors the attendance data design (users, sessions, logs, materialized view, and RLS policies).
 
-## Deploy on Vercel
+## Auth flows
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- 개발 서버 실행: `npm run dev`
+- 이메일/비밀번호 로그인: `/login`
+- 회원가입: `/sign-up` (이메일 확인 링크는 `SUPABASE_EMAIL_CONFIRM_REDIRECT` 또는 `NEXT_PUBLIC_SITE_URL` 기준으로 전송)
+- 로그아웃: 홈 화면의 `로그아웃` 버튼
+- 비밀번호 재설정: `/reset-password`에서 이메일 입력 → Supabase에서 전송한 링크를 통해 `/update-password`에서 새 비밀번호 설정
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+비밀번호 재설정과 이메일 인증 링크는 Supabase Dashboard에서 설정된 메일 템플릿을 사용하며, 반환 경로는 `.env.local`의 `SUPABASE_*` 변수로 제어합니다.
+
+## Attendance API
+
+- 현재 상태 조회: `GET /api/attendance/status`
+- 출근 등록: `POST /api/attendance/clock-in`
+- 퇴근 처리: `POST /api/attendance/clock-out`
+
+상세 검증 로직과 중복 처리 전략은 `docs/attendance-api.md` 참고.
+
+## Dashboard UI
+
+- 홈 화면에서 실시간 근무 상태 및 Ripple 애니메이션 CTA 제공
+- 출퇴근 요청 시 토스트 알림과 버튼 로더로 진행 상황 표시
+- 오늘 출퇴근 기록 카드에서 누적 근무 시간 확인
