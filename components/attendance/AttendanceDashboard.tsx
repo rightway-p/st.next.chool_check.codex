@@ -72,7 +72,7 @@ export default function AttendanceDashboard({ profile, initialStatus }: Attendan
     tick();
     const timer = window.setInterval(tick, 1000);
     return () => window.clearInterval(timer);
-  }, [activeSession?.id, activeSession?.clock_in_at]);
+  }, [activeSession]);
 
   useEffect(() => {
     if (!toast) {
@@ -83,11 +83,10 @@ export default function AttendanceDashboard({ profile, initialStatus }: Attendan
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  const todaySummary = useMemo(() => buildTodaySummary(status.todaySessions, activeSession, elapsedSeconds), [
-    status.todaySessions,
-    activeSession?.id,
-    elapsedSeconds,
-  ]);
+  const todaySummary = useMemo(
+    () => buildTodaySummary(status.todaySessions, activeSession, elapsedSeconds),
+    [status.todaySessions, activeSession, elapsedSeconds],
+  );
 
   const triggerRipple = useCallback((event: MouseEvent<HTMLButtonElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();

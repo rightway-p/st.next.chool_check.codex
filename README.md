@@ -61,3 +61,11 @@ The SQL schema lives under `supabase/migrations` and mirrors the attendance data
 - 기간(7/30/90일 및 수동 지정), 사용자, 상태별 필터와 누적 시간 카드 제공
 - 주차별/월별 근무 시간을 막대 차트로 가시화
 - 세션 상세 모달에서 퇴근 시각/비고를 수동 정정하고 완료 상태로 전환 가능
+
+## Quality & CI
+
+- Lint: `npm run lint`
+- Unit/route tests: `npm run test`
+- Playwright smoke test: `npm run test:e2e`
+- GitHub Actions (`.github/workflows/ci.yml`) runs lint → tests → build → E2E for every push/PR on Node.js 20.
+- 자세한 보증 전략은 `docs/quality-assurance.md`와 운영 가이드는 `docs/operations.md` 참고.
