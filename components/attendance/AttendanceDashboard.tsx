@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
 import type { MouseEvent } from 'react';
 
 import type { AttendanceStatus, AttendanceSession, TodaySession } from '@/types/attendance';
@@ -65,6 +65,7 @@ export default function AttendanceDashboard({ profile, initialStatus }: Attendan
     initialStatus.activeSession ? secondsSince(initialStatus.activeSession.clock_in_at) : 0,
   );
   const router = useRouter();
+  const [isNavigating, startNavigation] = useTransition();
 
   const activeSession = status.activeSession;
 
@@ -241,10 +242,11 @@ export default function AttendanceDashboard({ profile, initialStatus }: Attendan
             {profile.role !== 'member' ? (
               <button
                 type="button"
-                onClick={() => router.push('/dashboard')}
-                className="rounded-full border border-indigo-200 px-4 py-1 text-xs font-medium text-indigo-600 transition hover:border-indigo-300 hover:bg-indigo-50"
+                onClick={() => startNavigation(() => router.push('/dashboard'))}
+                disabled={isNavigating}
+                className="rounded-full border border-indigo-200 px-4 py-1 text-xs font-medium text-indigo-600 transition hover:border-indigo-300 hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-80"
               >
-                관리자 페이지
+                {isNavigating ? '이동 중...' : '관리자 페이지'}
               </button>
             ) : null}
           </div>

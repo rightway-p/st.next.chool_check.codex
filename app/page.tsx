@@ -8,26 +8,43 @@ import type { AttendanceStatus, TodaySession } from '@/types/attendance';
 export default async function Home() {
   const supabase = createSupabaseServerClient();
   const {
-    data: { session },
-  } = await supabase.auth.getSession();
+    data: { user },
+  } = await supabase.auth.getUser();
 
-  if (!session) {
+  if (!user) {
     redirect('/login');
   }
 
-  let { data: profile } = await supabase
-    .from('users')
-    .select('display_name, email, role, last_active_at, created_at')
-    .eq('id', session.user.id)
-    .maybeSingle();
+  const [profileResponse, activeSessionResponse, todaySessionsResponse] = await Promise.all([
+    supabase
+      .from('users')
+      .select('display_name, email, role, last_active_at, created_at')
+      .eq('id', user.id)
+      .maybeSingle(),
+    supabase
+      .from('work_sessions')
+      .select('*')
+      .eq('user_id', user.id)
+      .eq('status', 'active')
+      .order('clock_in_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from('v_user_today_sessions')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('clock_in_at', { ascending: false }),
+  ]);
+
+  let profile = profileResponse.data;
 
   if (!profile) {
     const { data: insertedProfile } = await supabase
       .from('users')
       .insert({
-        id: session.user.id,
-        email: session.user.email,
-        display_name: (session.user.user_metadata as { display_name?: string })?.display_name ?? session.user.email,
+        id: user.id,
+        email: user.email,
+        display_name: (user.user_metadata as { display_name?: string })?.display_name ?? user.email,
       })
       .select('display_name, email, role, last_active_at, created_at')
       .single();
@@ -35,22 +52,10 @@ export default async function Home() {
     profile = insertedProfile ?? null;
   }
 
-  const { data: activeSessionData } = await supabase
-    .from('work_sessions')
-    .select('*')
-    .eq('user_id', session.user.id)
-    .eq('status', 'active')
-    .order('clock_in_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  const activeSessionData = activeSessionResponse.data;
+  const todaySessionsData = todaySessionsResponse.data;
 
-  const { data: todaySessionsData } = await supabase
-    .from('v_user_today_sessions')
-    .select('*')
-    .eq('user_id', session.user.id)
-    .order('clock_in_at', { ascending: false });
-
-  await supabase
+  void supabase
     .from('users')
     .update({ last_active_at: new Date().toISOString() })
     .eq('id', session.user.id);
@@ -62,8 +67,8 @@ export default async function Home() {
   };
 
   const profileSummary = {
-    displayName: profile?.display_name || session.user.email || '사용자',
-    email: profile?.email ?? session.user.email ?? '알 수 없음',
+    displayName: profile?.display_name || user.email || '사용자',
+    email: profile?.email ?? user.email ?? '알 수 없음',
     role: (profile?.role ?? 'member') as 'member' | 'admin' | 'super_admin',
     createdAt: profile?.created_at ?? null,
     lastActiveAt: profile?.last_active_at ?? null,

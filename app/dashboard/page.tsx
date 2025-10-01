@@ -11,7 +11,7 @@ import {
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 interface DashboardPageProps {
-  searchParams: Record<string, string | string[] | undefined>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
 function getSearchValue(value: string | string[] | undefined) {
@@ -73,21 +73,22 @@ function toDateInputValue(value: string | undefined) {
 
 export default async function DashboardPage({ searchParams }: DashboardPageProps) {
   const supabase = createSupabaseServerClient();
+  const params = await searchParams;
   const {
-    data: { session },
-  } = await supabase.auth.getSession();
+    data: { user },
+  } = await supabase.auth.getUser();
 
-  if (!session) {
+  if (!user) {
     redirect('/login');
   }
 
-  const role = await requireAdminRole(session.user.id);
+  const role = await requireAdminRole(user.id);
 
-  const period = getSearchValue(searchParams.period) ?? '7d';
-  const customStart = getSearchValue(searchParams.start);
-  const customEnd = getSearchValue(searchParams.end);
-  const userId = getSearchValue(searchParams.userId);
-  const status = getSearchValue(searchParams.status);
+  const period = getSearchValue(params.period) ?? '7d';
+  const customStart = getSearchValue(params.start);
+  const customEnd = getSearchValue(params.end);
+  const userId = getSearchValue(params.userId);
+  const status = getSearchValue(params.status);
 
   const { start, end } = computeRange(period, customStart, customEnd);
 
@@ -120,7 +121,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       monthlySummary={monthlySummary}
       filters={filters}
       currentRole={role}
-      currentUserId={session.user.id}
+      currentUserId={user.id}
     />
   );
 }
