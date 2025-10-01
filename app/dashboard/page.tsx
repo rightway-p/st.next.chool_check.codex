@@ -82,9 +82,6 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   }
 
   const role = await requireAdminRole(session.user.id);
-  if (role !== 'admin') {
-    redirect('/');
-  }
 
   const period = getSearchValue(searchParams.period) ?? '7d';
   const customStart = getSearchValue(searchParams.start);
@@ -122,6 +119,8 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       weeklySummary={weeklySummary}
       monthlySummary={monthlySummary}
       filters={filters}
+      currentRole={role}
+      currentUserId={session.user.id}
     />
   );
 }

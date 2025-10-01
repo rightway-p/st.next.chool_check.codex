@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { MouseEvent } from 'react';
 
@@ -8,7 +9,7 @@ import type { AttendanceStatus, AttendanceSession, TodaySession } from '@/types/
 interface ProfileSummaryProps {
   displayName: string;
   email: string;
-  role: 'member' | 'admin';
+  role: 'member' | 'admin' | 'super_admin';
   createdAt: string | null;
   lastActiveAt: string | null;
 }
@@ -225,9 +226,25 @@ export default function AttendanceDashboard({ profile, initialStatus }: Attendan
             <p className="text-sm text-gray-500">오늘의 근무 현황</p>
             <h2 className="text-2xl font-semibold text-gray-900">{profile.displayName} 님</h2>
           </div>
-          <div className="flex flex-col text-sm text-gray-600">
-            <span>{profile.email}</span>
-            <span>{profile.role === 'admin' ? '관리자' : '구성원'}</span>
+          <div className="flex flex-col items-start gap-2 text-sm text-gray-600 sm:items-end sm:text-right">
+            <div className="flex flex-col">
+              <span>{profile.email}</span>
+              <span>
+                {profile.role === 'super_admin'
+                  ? '슈퍼 관리자'
+                  : profile.role === 'admin'
+                    ? '관리자'
+                    : '구성원'}
+              </span>
+            </div>
+            {profile.role !== 'member' ? (
+              <Link
+                href="/dashboard"
+                className="rounded-full border border-indigo-200 px-4 py-1 text-xs font-medium text-indigo-600 transition hover:border-indigo-300 hover:bg-indigo-50"
+              >
+                관리자 페이지
+              </Link>
+            ) : null}
           </div>
         </div>
 

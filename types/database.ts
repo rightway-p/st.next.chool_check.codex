@@ -161,9 +161,13 @@ export interface Database {
         Args: Record<string, never>;
         Returns: boolean;
       };
+      is_super_admin: {
+        Args: Record<string, never>;
+        Returns: boolean;
+      };
     };
     Enums: {
-      user_role: 'member' | 'admin';
+      user_role: 'member' | 'admin' | 'super_admin';
       work_session_status: 'active' | 'completed' | 'needs_review';
       work_session_source: 'app' | 'manual';
       work_log_action: 'clock_in' | 'clock_out' | 'manual_adjust';

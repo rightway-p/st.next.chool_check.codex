@@ -64,7 +64,7 @@ export default async function Home() {
   const profileSummary = {
     displayName: profile?.display_name || session.user.email || '사용자',
     email: profile?.email ?? session.user.email ?? '알 수 없음',
-    role: (profile?.role ?? 'member') as 'member' | 'admin',
+    role: (profile?.role ?? 'member') as 'member' | 'admin' | 'super_admin',
     createdAt: profile?.created_at ?? null,
     lastActiveAt: profile?.last_active_at ?? null,
   };

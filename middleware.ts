@@ -41,7 +41,7 @@ export async function middleware(request: NextRequest) {
       .eq('id', session.user.id)
       .maybeSingle();
 
-    if (profile?.role !== 'admin') {
+    if (profile?.role !== 'admin' && profile?.role !== 'super_admin') {
       const redirectUrl = request.nextUrl.clone();
       redirectUrl.pathname = '/';
 

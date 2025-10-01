@@ -11,6 +11,9 @@ import type {
 import {
   adjustSessionAction,
   type AdjustSessionState,
+  deleteUserAction,
+  type ManageUserState,
+  updateUserRoleAction,
 } from '@/lib/attendance/admin-actions';
 
 interface AdminDashboardProps {
@@ -23,7 +26,9 @@ interface AdminDashboardProps {
     id: string;
     email: string | null;
     display_name: string | null;
-    role: 'member' | 'admin';
+    role: 'member' | 'admin' | 'super_admin';
+    created_at: string;
+    last_active_at: string | null;
   }>;
   weeklySummary: WeeklyHoursDatum[];
   monthlySummary: MonthlySummaryDatum[];
@@ -34,6 +39,8 @@ interface AdminDashboardProps {
     userId: string;
     status: string;
   };
+  currentRole: 'admin' | 'super_admin';
+  currentUserId: string;
 }
 
 export default function AdminDashboard({
@@ -43,6 +50,8 @@ export default function AdminDashboard({
   weeklySummary,
   monthlySummary,
   filters,
+  currentRole,
+  currentUserId,
 }: AdminDashboardProps) {
   const [selectedSession, setSelectedSession] = useState<AdminSession | null>(null);
   const [period, setPeriod] = useState(filters.period);
@@ -54,6 +63,24 @@ export default function AdminDashboard({
       role: user.role,
     }));
   }, [users]);
+
+  const canManageUsers = currentRole === 'super_admin';
+  const router = useRouter();
+  const [updateState, updateAction, updatePending] = useActionState<ManageUserState, FormData>(
+    updateUserRoleAction,
+    {},
+  );
+  const [deleteState, deleteAction, deletePending] = useActionState<ManageUserState, FormData>(
+    deleteUserAction,
+    {},
+  );
+  const [refreshingUsers, startUserRefresh] = useTransition();
+
+  useEffect(() => {
+    if (updateState.success || deleteState.success) {
+      startUserRefresh(() => router.refresh());
+    }
+  }, [deleteState.success, router, startUserRefresh, updateState.success]);
 
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-10 text-slate-900">
@@ -175,6 +202,115 @@ export default function AdminDashboard({
           </div>
         </section>
 
+        <section className="rounded-3xl border border-slate-200 bg-white shadow-sm">
+          <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 px-6 py-4">
+            <div>
+              <h2 className="text-lg font-semibold text-gray-900">사용자 관리</h2>
+              <p className="text-sm text-gray-500">
+                역할 변경과 계정 삭제는 슈퍼 관리자만 수행할 수 있습니다.
+              </p>
+            </div>
+            {refreshingUsers ? (
+              <span className="text-xs text-indigo-600">갱신 중...</span>
+            ) : null}
+          </header>
+
+          <div className="space-y-2 px-6 py-4 text-sm">
+            {updateState.error ? (
+              <p className="rounded-2xl bg-red-50 px-4 py-2 text-red-600">{updateState.error}</p>
+            ) : null}
+            {deleteState.error ? (
+              <p className="rounded-2xl bg-red-50 px-4 py-2 text-red-600">{deleteState.error}</p>
+            ) : null}
+            {updateState.success ? (
+              <p className="rounded-2xl bg-emerald-50 px-4 py-2 text-emerald-600">{updateState.success}</p>
+            ) : null}
+            {deleteState.success ? (
+              <p className="rounded-2xl bg-emerald-50 px-4 py-2 text-emerald-600">{deleteState.success}</p>
+            ) : null}
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-slate-200 text-sm">
+              <thead className="bg-slate-100 text-left text-xs font-medium uppercase tracking-wide text-slate-600">
+                <tr>
+                  <th className="px-6 py-3">사용자</th>
+                  <th className="px-6 py-3">이메일</th>
+                  <th className="px-6 py-3">역할</th>
+                  <th className="px-6 py-3">최근 활동</th>
+                  <th className="px-6 py-3">가입일</th>
+                  <th className="px-6 py-3">작업</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 bg-white">
+                {users.map((user) => {
+                  const isSelf = user.id === currentUserId;
+                  const isSuperAdmin = user.role === 'super_admin';
+                  const roleLabel =
+                    user.role === 'super_admin' ? '슈퍼 관리자' : user.role === 'admin' ? '관리자' : '구성원';
+
+                  return (
+                    <tr key={user.id} className="hover:bg-slate-50">
+                      <td className="px-6 py-4 font-medium text-gray-900">
+                        {user.display_name || user.email || '이름 없음'}
+                      </td>
+                      <td className="px-6 py-4 text-gray-600">{user.email}</td>
+                      <td className="px-6 py-4 text-gray-700">{roleLabel}</td>
+                      <td className="px-6 py-4 text-gray-500">
+                        {user.last_active_at ? formatDateTime(user.last_active_at) : '기록 없음'}
+                      </td>
+                      <td className="px-6 py-4 text-gray-500">{formatDateTime(user.created_at)}</td>
+                      <td className="px-6 py-4">
+                        {canManageUsers ? (
+                          <div className="flex flex-col gap-2 sm:flex-row">
+                            <form action={updateAction} className="flex items-center gap-2">
+                              <input type="hidden" name="userId" value={user.id} />
+                              <select
+                                name="role"
+                                defaultValue={user.role}
+                                disabled={updatePending || (isSuperAdmin && !isSelf)}
+                                className="rounded-xl border border-slate-200 px-2 py-1 text-xs"
+                              >
+                                <option value="member">구성원</option>
+                                <option value="admin">관리자</option>
+                                <option value="super_admin">슈퍼 관리자</option>
+                              </select>
+                              <button
+                                type="submit"
+                                disabled={updatePending || (isSuperAdmin && !isSelf)}
+                                className="rounded-full border border-indigo-200 px-3 py-1 text-xs font-medium text-indigo-600 transition hover:border-indigo-300 hover:bg-indigo-50 disabled:cursor-not-allowed"
+                              >
+                                변경
+                              </button>
+                            </form>
+                            <form action={deleteAction}>
+                              <input type="hidden" name="userId" value={user.id} />
+                              <button
+                                type="submit"
+                                disabled={deletePending || isSelf}
+                                className="rounded-full border border-red-200 px-3 py-1 text-xs font-medium text-red-600 transition hover:border-red-300 hover:bg-red-50 disabled:cursor-not-allowed"
+                                onClick={(event) => {
+                                  if (!confirm('정말로 이 사용자를 삭제하시겠습니까?')) {
+                                    event.preventDefault();
+                                  }
+                                }}
+                              >
+                                삭제
+                              </button>
+                            </form>
+                          </div>
+                        ) : (
+                          <span className="text-xs text-gray-400">슈퍼 관리자만 수정 가능</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
         {selectedSession ? (
           <SessionModal session={selectedSession} onClose={() => setSelectedSession(null)} />
         ) : null}
@@ -216,7 +352,7 @@ function FiltersForm({
   filters: AdminDashboardProps['filters'];
   period: string;
   setPeriod: (period: string) => void;
-  users: Array<{ id: string; label: string; role: 'member' | 'admin' }>;
+  users: Array<{ id: string; label: string; role: 'member' | 'admin' | 'super_admin' }>;
 }) {
   return (
     <form className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm" method="get">
@@ -270,7 +406,12 @@ function FiltersForm({
             <option value="">전체</option>
             {users.map((user) => (
               <option key={user.id} value={user.id}>
-                {user.label} {user.role === 'admin' ? '(관리자)' : ''}
+                {user.label}{' '}
+                {user.role === 'super_admin'
+                  ? '(슈퍼 관리자)'
+                  : user.role === 'admin'
+                    ? '(관리자)'
+                    : ''}
               </option>
             ))}
           </select>

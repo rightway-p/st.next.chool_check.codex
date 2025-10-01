@@ -1,12 +1,14 @@
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { getSupabaseServiceRoleClient } from '@/lib/supabase/service-role';
 import type { AttendanceSession } from '@/types/attendance';
+import type { Database, Updates } from '@/types/database';
 
 export type AdminSession = AttendanceSession & {
   user: {
     id: string;
     display_name: string | null;
     email: string | null;
-    role: 'member' | 'admin';
+    role: 'member' | 'admin' | 'super_admin';
   };
 };
 
@@ -35,7 +37,7 @@ function coerceDate(value: string | null | undefined) {
   return new Date(timestamp).toISOString();
 }
 
-export async function requireAdminRole(userId: string): Promise<'admin' | 'member'> {
+export async function requireAdminRole(userId: string): Promise<'admin' | 'super_admin'> {
   const supabase = createSupabaseServerClient();
   const { data, error } = await supabase
     .from('users')
@@ -47,7 +49,13 @@ export async function requireAdminRole(userId: string): Promise<'admin' | 'membe
     throw error;
   }
 
-  return (data?.role ?? 'member') as 'admin' | 'member';
+  const role = data?.role;
+
+  if (role === 'admin' || role === 'super_admin') {
+    return role;
+  }
+
+  throw new Error('Unauthorized');
 }
 
 export async function getAdminSessions(
@@ -185,7 +193,7 @@ export async function getAdminUsers() {
   const supabase = createSupabaseServerClient();
   const { data, error } = await supabase
     .from('users')
-    .select('id, email, display_name, role')
+    .select('id, email, display_name, role, created_at, last_active_at')
     .order('display_name', { ascending: true });
 
   if (error) {
@@ -193,4 +201,28 @@ export async function getAdminUsers() {
   }
 
   return data ?? [];
+}
+
+export type ManagedUser = Awaited<ReturnType<typeof getAdminUsers>>[number];
+
+export async function updateUserRole(userId: string, role: 'member' | 'admin' | 'super_admin') {
+  const serviceClient = getSupabaseServiceRoleClient();
+  const payload: Updates<'users'> = { role };
+  const { error } = await (serviceClient as any)
+    .from('users')
+    .update(payload)
+    .eq('id', userId);
+
+  if (error) {
+    throw error;
+  }
+}
+
+export async function deleteUser(userId: string) {
+  const serviceClient = getSupabaseServiceRoleClient();
+  const { error } = await serviceClient.auth.admin.deleteUser(userId);
+
+  if (error) {
+    throw error;
+  }
 }
