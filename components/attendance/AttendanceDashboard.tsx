@@ -47,6 +47,13 @@ const dateFormatter = new Intl.DateTimeFormat('ko-KR', {
   timeZone: 'Asia/Seoul',
 });
 
+const timeFormatter = new Intl.DateTimeFormat('ko-KR', {
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+  timeZone: 'Asia/Seoul',
+});
+
 export default function AttendanceDashboard({ profile, initialStatus }: AttendanceDashboardProps) {
   const [status, setStatus] = useState<AttendanceStatus>(initialStatus);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -358,8 +365,8 @@ function formatTimeRange(clockIn: string, clockOut: string | null) {
   const start = new Date(clockIn);
   const end = clockOut ? new Date(clockOut) : null;
 
-  const startText = start.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  const endText = end ? end.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '진행 중';
+  const startText = timeFormatter.format(start);
+  const endText = end ? timeFormatter.format(end) : '진행 중';
 
   return `${startText} - ${endText}`;
 }
