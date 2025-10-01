@@ -54,3 +54,10 @@ The SQL schema lives under `supabase/migrations` and mirrors the attendance data
 - 홈 화면에서 실시간 근무 상태 및 Ripple 애니메이션 CTA 제공
 - 출퇴근 요청 시 토스트 알림과 버튼 로더로 진행 상황 표시
 - 오늘 출퇴근 기록 카드에서 누적 근무 시간 확인
+
+## Admin dashboard
+
+- 관리자 전용 경로: `/dashboard` (미들웨어에서 role `admin` 검증 후 접근 허용)
+- 기간(7/30/90일 및 수동 지정), 사용자, 상태별 필터와 누적 시간 카드 제공
+- 주차별/월별 근무 시간을 막대 차트로 가시화
+- 세션 상세 모달에서 퇴근 시각/비고를 수동 정정하고 완료 상태로 전환 가능
