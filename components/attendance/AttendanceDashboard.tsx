@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { MouseEvent } from 'react';
 
@@ -64,6 +64,7 @@ export default function AttendanceDashboard({ profile, initialStatus }: Attendan
   const [elapsedSeconds, setElapsedSeconds] = useState(() =>
     initialStatus.activeSession ? secondsSince(initialStatus.activeSession.clock_in_at) : 0,
   );
+  const router = useRouter();
 
   const activeSession = status.activeSession;
 
@@ -238,12 +239,13 @@ export default function AttendanceDashboard({ profile, initialStatus }: Attendan
               </span>
             </div>
             {profile.role !== 'member' ? (
-              <Link
-                href="/dashboard"
+              <button
+                type="button"
+                onClick={() => router.push('/dashboard')}
                 className="rounded-full border border-indigo-200 px-4 py-1 text-xs font-medium text-indigo-600 transition hover:border-indigo-300 hover:bg-indigo-50"
               >
                 관리자 페이지
-              </Link>
+              </button>
             ) : null}
           </div>
         </div>

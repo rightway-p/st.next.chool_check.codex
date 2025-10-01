@@ -100,7 +100,7 @@ export async function signUpAction(_: AuthFormState, formData: FormData): Promis
 
 export async function signOutAction(): Promise<void> {
   const supabase = createSupabaseServerClient();
-  await supabase.auth.signOut({ scope: 'local' });
+  await supabase.auth.signOut({ scope: 'global' });
   redirect('/login');
 }
 
