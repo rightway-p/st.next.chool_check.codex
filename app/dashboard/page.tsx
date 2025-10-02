@@ -92,7 +92,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
 
   const { start, end } = computeRange(period, customStart, customEnd);
 
-  const [users, { sessions, totalActiveSessions, totalHours }, weeklySummary, monthlySummary] = await Promise.all([
+  const [usersResult, sessionsResult, weeklyResult, monthlyResult] = await Promise.allSettled([
     getAdminUsers(),
     getAdminSessions({
       userId,
@@ -104,6 +104,22 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     getMonthlyHoursSummary(6),
   ]);
 
+  const users = usersResult.status === 'fulfilled' ? usersResult.value : [];
+  const sessionPayload =
+    sessionsResult.status === 'fulfilled'
+      ? sessionsResult.value
+      : { sessions: [], totalActiveSessions: 0, totalHours: 0 };
+  const weeklySummary = weeklyResult.status === 'fulfilled' ? weeklyResult.value : [];
+  const monthlySummary = monthlyResult.status === 'fulfilled' ? monthlyResult.value : [];
+
+  if (sessionsResult.status === 'rejected' || weeklyResult.status === 'rejected' || monthlyResult.status === 'rejected') {
+    console.warn('Some admin data failed to load', {
+      sessionsError: sessionsResult.status === 'rejected' ? sessionsResult.reason : null,
+      weeklyError: weeklyResult.status === 'rejected' ? weeklyResult.reason : null,
+      monthlyError: monthlyResult.status === 'rejected' ? monthlyResult.reason : null,
+    });
+  }
+
   const filters = {
     period,
     startInput: period === 'custom' ? toDateInputValue(customStart ?? start) : toDateInputValue(start),
@@ -114,8 +130,8 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
 
   return (
     <AdminDashboard
-      summary={{ totalHours, totalActiveSessions }}
-      sessions={sessions}
+      summary={{ totalHours: sessionPayload.totalHours, totalActiveSessions: sessionPayload.totalActiveSessions }}
+      sessions={sessionPayload.sessions}
       users={users}
       weeklySummary={weeklySummary}
       monthlySummary={monthlySummary}

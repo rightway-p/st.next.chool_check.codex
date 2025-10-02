@@ -58,7 +58,7 @@ export default async function Home() {
   void supabase
     .from('users')
     .update({ last_active_at: new Date().toISOString() })
-    .eq('id', session.user.id);
+    .eq('id', user.id);
 
   const initialStatus: AttendanceStatus = {
     status: activeSessionData ? 'active' : 'idle',
